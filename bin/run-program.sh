@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+# Synopsis:
+# Run a program once.
+# The caller sets INTEROP_CALLS and INTEROP_REPLIES to the paths of two named
+# pipes, and the program's library uses them.
+
+# Arguments:
+# $1: path to the folder that holds run.ijs
+
+# Output:
+# The program's stdout and stderr. Exits with the program's exit code.
+
+# Example:
+# ./bin/run-program.sh path/to/program/folder/
+
+if [[ -z "$1" ]]; then
+    echo "usage: ./bin/run-program.sh path/to/program/folder/"
+    exit 1
+fi
+
+cd "$1" || exit 1
+
+# Read stdin from /dev/null so that jconsole exits when the script ends,
+# instead of waiting for input.
+exec /opt/j9.7/bin/jconsole run.ijs </dev/null
