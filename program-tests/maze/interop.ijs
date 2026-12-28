@@ -34,6 +34,19 @@ exec =: 4 : 0
   (tab + 1) }. reply
 )
 
+NB. y is a list of boxed fields → sends them as one event, such as @line_started with its line.
+NB. Each field is escaped, so a tab, a new line or a backslash in it can't end it.
+event =: 3 : 0
+  fputs ('@' , (}. ; (TAB , escape@":)&.> y) , LF) ; calls
+)
+
+escape =: 3 : 0
+  text =. , y
+  index =. ('\' , TAB , LF , CR) i. text
+  found =. I. index < 4
+  ; ((found { index) { '\\' ; '\t' ; '\n' ; '\r') found} <"0 text
+)
+
 number =: 3 : 0
   text =. ": {. , y
   '-' (I. text = '_')} text
@@ -62,6 +75,15 @@ run =: 3 : 0
   NB. An error that the program doesn't catch then stops where it happened, and J runs fail there.
   13!:0 ]1
   13!:15 'fail_interop_ 0'
+
+  NB. A runner adds its own scripts by naming them in INTEROP_SCRIPTS, separated by spaces.
+  NB. They load here, after the world's verbs and before main.ijs.
+  scripts =. 2!:5 'INTEROP_SCRIPTS'
+  if. 2 = 3!:0 scripts do.
+    for_script. ' ' cut scripts do.
+      0!:0 script
+    end.
+  end.
 
   cocurrent 'base'
   0!:0 < PROGRAM_interop_
