@@ -30,7 +30,7 @@ check() {
 
     exec 3< "${work_dir}/calls" 4> "${work_dir}/replies"
     while IFS= read -r line <&3; do
-        echo "${line}" >> "${work_dir}/received"
+        printf '%s\n' "${line}" >> "${work_dir}/received"
         case "${line}" in @*) continue ;; esac
         printf '%b\n' "${1:-ok}" >&4
         [ $# -gt 0 ] && shift
@@ -54,19 +54,24 @@ check() {
 }
 
 check "calls carry their lines and replies reach the program" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_left\t6' "finished" 3 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t4\nmove\t4\n@line_started\t5\ncan_move\t5\n@line_started\t6\nturn_left\t6\n@line_started\t10\n@line_started\t11' "finished" 3 \
     'ok' 'ok' 'ok\ttrue' 'ok'
 
 check "a false reply takes the other branch" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_right\t8' "finished" 3 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t4\nmove\t4\n@line_started\t5\ncan_move\t5\n@line_started\t8\nturn_right\t8\n@line_started\t10\n@line_started\t11' "finished" 3 \
     'ok' 'ok' 'ok\tfalse' 'ok'
 
 check "an error reply stops the program with exit code 1" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4' "" 1 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t4\nmove\t4' "" 1 \
     'ok' 'error\tYou walked into a wall'
 
 check "a done reply stops the program with exit code 0" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4' "" 0 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t4\nmove\t4' "" 0 \
     'ok' 'done'
+
+program_dir=$(realpath program-tests/lines)
+
+check "each line is sent as it runs, with the values it sets" \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t11\n@variable_changed\t11\tsteps\t0\n@line_started\t13\n@variable_changed\t13\ti\t0\n@line_started\t14\n@line_started\t6\n@variable_changed\t6\ty\t0\nmove\t6\n@line_started\t7\n@variable_changed\t14\ti\t1\n@variable_changed\t14\tsteps\t1\n@line_started\t14\n@line_started\t6\n@variable_changed\t6\ty\t1\nmove\t6\n@line_started\t7\n@variable_changed\t14\ti\t0$0\n@variable_changed\t14\tsteps\t2\n@line_started\t16\n@variable_changed\t16\tname\t\0047a\\tb\0047\n@line_started\t17\n@variable_changed\t17\ttotal\t5\n@line_started\t18' "" 0
 
 exit ${exit_code}
