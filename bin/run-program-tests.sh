@@ -30,7 +30,7 @@ check() {
 
     exec 3< "${work_dir}/calls" 4> "${work_dir}/replies"
     while IFS= read -r line <&3; do
-        echo "${line}" >> "${work_dir}/received"
+        printf '%s\n' "${line}" >> "${work_dir}/received"
         case "${line}" in @*) continue ;; esac
         printf '%b\n' "${1:-ok}" >&4
         [ $# -gt 0 ] && shift
@@ -54,19 +54,25 @@ check() {
 }
 
 check "calls carry their lines and replies reach the program" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_left\t6' "finished" 3 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_left\t6\n@stdout_written\t10\tfinished\\n' "" 3 \
     'ok' 'ok' 'ok\ttrue' 'ok'
 
 check "a false reply takes the other branch" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_right\t8' "finished" 3 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_right\t8\n@stdout_written\t10\tfinished\\n' "" 3 \
     'ok' 'ok' 'ok\tfalse' 'ok'
 
 check "an error reply stops the program with exit code 1" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4' "" 1 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line\nprogram_started\t0\nmove\t4' "" 1 \
     'ok' 'error\tYou walked into a wall'
 
 check "a done reply stops the program with exit code 0" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4' "" 0 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line\nprogram_started\t0\nmove\t4' "" 0 \
     'ok' 'done'
+
+program_dir=$(realpath program-tests/stdout)
+
+check "each print is sent with the line that printed it" \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.stdout_per_line\nprogram_started\t0\n@stdout_written\t\tloading\\n\nmove\t10\n@stdout_written\t5\thello bob\\n\n@stdout_written\t11\tdone\\n\n@stdout_written\t12\t0 1 2\\n3 4 5\\n\n@stdout_written\t13\ttab\\there' \
+    "direct" 0
 
 exit ${exit_code}
