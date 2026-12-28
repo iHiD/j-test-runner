@@ -30,7 +30,7 @@ check() {
 
     exec 3< "${work_dir}/calls" 4> "${work_dir}/replies"
     while IFS= read -r line <&3; do
-        echo "${line}" >> "${work_dir}/received"
+        printf '%s\n' "${line}" >> "${work_dir}/received"
         case "${line}" in @*) continue ;; esac
         printf '%b\n' "${1:-ok}" >&4
         [ $# -gt 0 ] && shift
@@ -54,19 +54,29 @@ check() {
 }
 
 check "calls carry their lines and replies reach the program" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_left\t6' "finished" 3 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.structured_errors\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_left\t6' "finished" 3 \
     'ok' 'ok' 'ok\ttrue' 'ok'
 
 check "a false reply takes the other branch" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_right\t8' "finished" 3 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.structured_errors\nprogram_started\t0\nmove\t4\ncan_move\t5\nturn_right\t8' "finished" 3 \
     'ok' 'ok' 'ok\tfalse' 'ok'
 
 check "an error reply stops the program with exit code 1" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4' "" 1 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.structured_errors\nprogram_started\t0\nmove\t4' "" 1 \
     'ok' 'error\tYou walked into a wall'
 
 check "a done reply stops the program with exit code 0" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\nprogram_started\t0\nmove\t4' "" 0 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.structured_errors\nprogram_started\t0\nmove\t4' "" 0 \
     'ok' 'done'
+
+program_dir=$(realpath program-tests/errors)
+
+check "an error is sent with its line, its type and the verbs it happened in" \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.structured_errors\nprogram_started\t0\nmove\t4\n@error_raised\truntime\t5\tdomain error\ty is character\tfile\tmain.ijs\traw\t|domain error in walk, executing dyad %\\n|y is character\\n|   y    %\0047a\0047\\n|walk[1]\\n|[-5] main.ijs\n@error_frame_added\t5\tmain.ijs\twalk\n@error_frame_added\t9\tmain.ijs\tmain' \
+    "|domain error in walk, executing dyad %
+|y is character
+|   y    %'a'
+|walk[1]
+|[-5] main.ijs" 1
 
 exit ${exit_code}
