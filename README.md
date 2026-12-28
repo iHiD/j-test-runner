@@ -54,7 +54,11 @@ The program's output, error output and exit code are J's own.
 J is interpreted, so the runner has no build script.
 `bin/run-program-tests.sh` tests the script with the program in `program-tests/maze`, and `bin/run-tests-in-docker.sh` runs it after the golden tests.
 
-`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids` and `programs.stdout`, separated by tabs.
+`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout` and `programs.structured_errors`, separated by tabs.
+
+The script sets `INTEROP_SCRIPTS` to `program/errors.ijs`, which the world's interop layer loads before `main.ijs`.
+It sends the error that stops the program as `@error_raised`, with one `@error_frame_added` for each verb of `main.ijs` it happened in, before the world's interop layer prints J's message.
+`bin/run-program-tests.sh` checks the events with the program in `program-tests/errors`.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests
