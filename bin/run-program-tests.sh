@@ -54,24 +54,40 @@ check() {
 }
 
 check "calls carry their lines and replies reach the program" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t4\nmove\t4\n@line_started\t5\ncan_move\t5\n@line_started\t6\nturn_left\t6\n@line_started\t10\n@line_started\t11' "finished" 3 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\tprograms.stdout_per_line\nprogram_started\t0\n@line_started\t4\nmove\t4\n@line_started\t5\ncan_move\t5\n@line_started\t6\nturn_left\t6\n@line_started\t10\n@stdout_written\t10\tfinished\\n\n@line_started\t11' "" 3 \
     'ok' 'ok' 'ok\ttrue' 'ok'
 
 check "a false reply takes the other branch" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t4\nmove\t4\n@line_started\t5\ncan_move\t5\n@line_started\t8\nturn_right\t8\n@line_started\t10\n@line_started\t11' "finished" 3 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\tprograms.stdout_per_line\nprogram_started\t0\n@line_started\t4\nmove\t4\n@line_started\t5\ncan_move\t5\n@line_started\t8\nturn_right\t8\n@line_started\t10\n@stdout_written\t10\tfinished\\n\n@line_started\t11' "" 3 \
     'ok' 'ok' 'ok\tfalse' 'ok'
 
 check "an error reply stops the program with exit code 1" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t4\nmove\t4' "" 1 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\tprograms.stdout_per_line\nprogram_started\t0\n@line_started\t4\nmove\t4' "" 1 \
     'ok' 'error\tYou walked into a wall'
 
 check "a done reply stops the program with exit code 0" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t4\nmove\t4' "" 0 \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\tprograms.stdout_per_line\nprogram_started\t0\n@line_started\t4\nmove\t4' "" 0 \
     'ok' 'done'
 
 program_dir=$(realpath program-tests/lines)
 
 check "each line is sent as it runs, with the values it sets" \
-    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\nprogram_started\t0\n@line_started\t11\n@variable_changed\t11\tsteps\t0\n@line_started\t13\n@variable_changed\t13\ti\t0\n@line_started\t14\n@line_started\t6\n@variable_changed\t6\ty\t0\nmove\t6\n@line_started\t7\n@variable_changed\t14\ti\t1\n@variable_changed\t14\tsteps\t1\n@line_started\t14\n@line_started\t6\n@variable_changed\t6\ty\t1\nmove\t6\n@line_started\t7\n@variable_changed\t14\ti\t0$0\n@variable_changed\t14\tsteps\t2\n@line_started\t16\n@variable_changed\t16\tname\t\0047a\\tb\0047\n@line_started\t17\n@variable_changed\t17\ttotal\t5\n@line_started\t18' "" 0
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\tprograms.stdout_per_line\nprogram_started\t0\n@line_started\t11\n@variable_changed\t11\tsteps\t0\n@line_started\t13\n@variable_changed\t13\ti\t0\n@line_started\t14\n@line_started\t6\n@variable_changed\t6\ty\t0\nmove\t6\n@line_started\t7\n@variable_changed\t14\ti\t1\n@variable_changed\t14\tsteps\t1\n@line_started\t14\n@line_started\t6\n@variable_changed\t6\ty\t1\nmove\t6\n@line_started\t7\n@variable_changed\t14\ti\t0$0\n@variable_changed\t14\tsteps\t2\n@line_started\t16\n@variable_changed\t16\tname\t\0047a\\tb\0047\n@line_started\t17\n@variable_changed\t17\ttotal\t5\n@line_started\t18' "" 0
+
+program_dir=$(realpath program-tests/errors)
+
+check "an error is sent with its line, its type and the verbs it happened in" \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\tprograms.stdout_per_line\nprogram_started\t0\n@line_started\t9\n@line_started\t4\n@variable_changed\t4\ty\t2\nmove\t4\n@line_started\t5\n@error_raised\truntime\t5\tdomain error\ty is character\tfile\tmain.ijs\traw\t|domain error, executing dyad %\\n|y is character\\n*   y    %\0047a\0047\\n|walk[1]\\n|[-5] main.ijs\n@error_frame_added\t5\tmain.ijs\twalk\n@error_frame_added\t9\tmain.ijs\tmain' \
+    "|domain error, executing dyad %
+|y is character
+*   y    %'a'
+|walk[1]
+|[-5] main.ijs" 1
+
+program_dir=$(realpath program-tests/stdout)
+
+check "each print is sent with the line that printed it" \
+    '@launched\ttests.results_per_test\ttests.task_ids\tprograms.stdout\tprograms.executed_lines\tprograms.structured_errors\tprograms.stdout_per_line\nprogram_started\t0\n@stdout_written\t\tloading\\n\n@line_started\t10\nmove\t10\n@line_started\t11\n@line_started\t5\n@variable_changed\t5\ty\t\0047bob\0047\n@stdout_written\t5\thello bob\\n\n@line_started\t6\n@stdout_written\t11\tdone\\n\n@line_started\t12\n@stdout_written\t12\t0 1 2\\n3 4 5\\n\n@line_started\t13\n@stdout_written\t13\ttab\\there\n@line_started\t14' \
+    "direct" 0
 
 exit ${exit_code}

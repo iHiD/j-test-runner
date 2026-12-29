@@ -54,12 +54,20 @@ The program's output, error output and exit code are J's own.
 J is interpreted, so the runner has no build script.
 `bin/run-program-tests.sh` tests the script with the program in `program-tests/maze`, and `bin/run-tests-in-docker.sh` runs it after the golden tests.
 
-`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout` and `programs.executed_lines`, separated by tabs.
+`bin/run-program.sh` starts by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `tests.task_ids`, `programs.stdout`, `programs.executed_lines`, `programs.structured_errors` and `programs.stdout_per_line`, separated by tabs.
 
-The script sets `INTEROP_SCRIPTS` to `program/lines.ijs`, which the world's interop layer loads before `main.ijs`.
+The script names `program/lines.ijs` in `INTEROP_SCRIPTS`, and the world's interop layer loads it before `main.ijs`.
 It puts a stop on every line of each verb that `main.ijs` defines.
 At each stop it sends `@line_started` and a `@variable_changed` for each value the last line set, then resumes the verb through J's immex phrase.
 `bin/run-program-tests.sh` checks the events with the program in `program-tests/lines`.
+
+The script names `program/errors.ijs` in `INTEROP_SCRIPTS`, and the world's interop layer loads it before `main.ijs`.
+It sends the error that stops the program as `@error_raised`, with one `@error_frame_added` for each verb of `main.ijs` it happened in, before the world's interop layer prints J's message.
+`bin/run-program-tests.sh` checks the events with the program in `program-tests/errors`.
+
+The script names `program/stdout.ijs` in `INTEROP_SCRIPTS`, and the world's interop layer loads it before `main.ijs`.
+It replaces `echo`, `smoutput`, `stdout` and `tmoutput`, so each print is sent as `@stdout_written` with the line that printed it.
+`bin/run-program-tests.sh` checks the events with the program in `program-tests/stdout`.
 
 [test-runners]: https://github.com/exercism/docs/tree/main/building/tooling/test-runners
 [golden]: https://ro-che.info/articles/2017-12-04-golden-tests
